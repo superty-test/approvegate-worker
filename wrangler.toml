@@ -1,0 +1,14 @@
+name = "approvegate-worker"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+
+# Create a KV namespace in Cloudflare Dashboard ($0 free tier) and paste its ID below:
+[[kv_namespaces]]
+binding = "APPROVAL_KV"
+id = "REPLACE_WITH_YOUR_KV_NAMESPACE_ID"
+
+# Configure secrets via Cloudflare Dashboard or `wrangler secret put`:
+# - API_BEARER_TOKEN     (protects /mcp, /api/approvals, /api/audit-log)
+# - SIGNING_SECRET       (HMAC-SHA256 secret for tamper-evident audit records)
+# - TELEGRAM_BOT_TOKEN   (optional: sends 1-tap inline button cards to your phone)
+# - TELEGRAM_CHAT_ID     (optional: target Telegram chat ID)
