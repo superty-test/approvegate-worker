@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ApproveGate — AI 비서 1탭 인간 승인 MCP 시뮬레이터</title>
+  <style>
+    :root {
+      --bg:#080e1c; --card:#101a30; --card2:#16233f; --line:#243558;
+      --text:#eef2ff; --muted:#94a3b8; --cyan:#22d3ee; --green:#34d399;
+      --amber:#fbbf24; --rose:#fb7185;
+    }
+    * { box-sizing:border-box; }
+    body {
+      margin:0; font-family:'Malgun Gothic','Apple SD Gothic Neo','Segoe UI',sans-serif;
+      background:radial-gradient(circle at 80% 0%, #0e3a52 0%, var(--bg) 52%);
+      color:var(--text); line-height:1.5;
+    }
+    .wrap { max-width:1180px; margin:0 auto; padding:24px 18px 50px; }
+    .top { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:18px; }
+    h1 { margin:0; font-size:24px; letter-spacing:-0.02em; }
+    .sub { margin:2px 0 0; font-size:13px; color:var(--muted); }
+    .pill { font-size:12px; font-weight:800; padding:5px 12px; border-radius:999px; border:1px solid rgba(34,211,238,.4); color:var(--cyan); background:rgba(34,211,238,.12); }
+    .grid { display:grid; grid-template-columns:1.1fr 0.9fr; gap:16px; }
+    @media (max-width:860px) { .grid { grid-template-columns:1fr; } }
+    .card { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:18px; }
+    .card h2 { margin:0 0 12px; font-size:16px; display:flex; justify-content:space-between; align-items:center; }
+    label { display:block; font-size:12px; color:var(--muted); margin:8px 0 4px; }
+    select, input, textarea {
+      width:100%; background:var(--card2); color:var(--text);
+      border:1px solid var(--line); border-radius:9px; padding:9px 11px; font-size:13px;
+    }
+    .btn {
+      margin-top:12px; width:100%; background:linear-gradient(135deg,#22d3ee,#10b981);
+      color:#042029; border:0; border-radius:10px; padding:11px; font-size:14px; font-weight:900; cursor:pointer;
+    }
+    pre {
+      background:#091020; border:1px solid var(--line); border-radius:10px;
+      padding:12px; font-size:12px; color:#bae6fd; white-space:pre-wrap; word-break:break-word;
+      font-family:Consolas,monospace; margin:12px 0 0;
+    }
+    .phone {
+      background:#0b1222; border:2px solid #334155; border-radius:26px; padding:18px;
+      max-width:420px; margin:0 auto; box-shadow:0 20px 48px rgba(0,0,0,.45);
+    }
+    .phone-top { display:flex; justify-content:space-between; font-size:11px; color:var(--muted); margin-bottom:12px; }
+    .tg-card { background:#13213c; border:1px solid #2b3f66; border-radius:14px; padding:14px; }
+    .tg-title { font-weight:900; font-size:14px; color:var(--cyan); margin-bottom:6px; }
+    .status-badge { font-size:11px; font-weight:900; padding:3px 9px; border-radius:999px; float:right; }
+    .s-wait { background:rgba(251,191,36,.16); color:var(--amber); }
+    .s-ok { background:rgba(52,211,153,.18); color:var(--green); }
+    .s-no { background:rgba(251,113,133,.18); color:var(--rose); }
+    .p-btns { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:12px; }
+    .b-ok, .b-no { border:0; border-radius:10px; padding:11px; font-size:14px; font-weight:900; cursor:pointer; }
+    .b-ok { background:#10b981; color:#042318; }
+    .b-no { background:#f43f5e; color:#fff; }
+    .audit { margin-top:16px; }
+    table { width:100%; border-collapse:collapse; font-size:12px; }
+    th, td { padding:8px 10px; border-bottom:1px solid var(--line); text-align:left; }
+    th { color:var(--muted); background:rgba(15,23,42,.55); }
+    .mono { font-family:Consolas,monospace; font-size:11px; color:#94a3b8; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top">
+      <div>
+        <h1>🛡️ ApproveGate — AI 비서 1탭 인간 승인 MCP 시뮬레이터</h1>
+        <p class="sub">AI 에이전트가 결제·배포·이메일 발송 직전에 멈추면, 담당자 폰으로 1초 승인 카드를 보내고 서명 감사 로그를 남깁니다.</p>
+      </div>
+      <span class="pill">100% OFFLINE DEMO · CLOUDFLARE $0 READY</span>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <h2>1. AI 에이전트 측 (<code>POST /mcp</code> → <code>request_human_approval</code>)</h2>
+        <label for="scenario">고위험 작업 시나리오 선택</label>
+        <select id="scenario">
+          <option value="publish">크몽 5호 서비스 최종 심사 제출 (제출하기)</option>
+          <option value="email">VIP 고객 42명 안내 이메일 일괄 발송</option>
+          <option value="ad">Etsy 광고 예산 일 $5.00 (약 7,000원) 집행 시작</option>
+        </select>
+        <label for="noteAgent">요약 내용</label>
+        <input id="noteAgent" type="text" value="크몽 5호 (99,000~490,000원) 임시저장 완료 — 최종 제출 승인 요청" />
+        <button class="btn" id="btnRequest" type="button">AI가 인간 승인 요청 보내기 →</button>
+        <pre id="agentLog">// 대기 중... 버튼을 눌러 MCP JSON-RPC 호출을 시뮬레이션하세요.</pre>
+      </div>
+
+      <div class="card">
+        <h2>2. 담당자 모바일 (1탭 승인 카드)</h2>
+        <div class="phone">
+          <div class="phone-top"><span>Telegram / Web App</span><span>지금</span></div>
+          <div class="tg-card">
+            <span class="status-badge s-wait" id="phoneBadge">PENDING</span>
+            <div class="tg-title">ApproveGate 승인 요청</div>
+            <div id="phoneBody" style="font-size:13px;color:#e2e8f0;line-height:1.6;">
+              아직 대기 중인 요청이 없습니다. 왼쪽에서 요청을 보내보세요.
+            </div>
+            <textarea id="humanNote" rows="2" placeholder="검토 메모 (선택)" style="margin-top:10px;"></textarea>
+            <div class="p-btns">
+              <button class="b-ok" id="btnApprove" type="button">✓ 승인</button>
+              <button class="b-no" id="btnReject" type="button">✕ 거절</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card audit">
+      <h2>3. 위변조 방지 감사 로그 (<code>GET /api/audit-log</code> — 한국 AI 기본법 대응)</h2>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead><tr><th>요청 ID</th><th>작업</th><th>상태</th><th>시각</th><th>SHA-256 서명 해시</th></tr></thead>
+          <tbody id="auditBody"><tr><td colspan="5" style="color:#64748b;">승인 요청을 실행하면 실시간으로 서명 로그가 기록됩니다.</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const presets = {
+        publish: { action: 'kmong_submit_gig_5', risk: 'HIGH', amount: '99,000~490,000원 ($71~$350)', summary: '크몽 5호 (99,000~490,000원) 임시저장 완료 — 최종 제출 승인 요청' },
+        email: { action: 'send_bulk_vip_email', risk: 'MEDIUM', amount: '수신자 42명', summary: '신규 자동화 런칭 안내 이메일 42건 일괄 발송 전 최종 확인 요청' },
+        ad: { action: 'enable_etsy_ads', risk: 'HIGH', amount: '$5.00/일 (약 7,000원)', summary: 'Etsy Offsite/Ads 유료 예산 활성화 — 지출 승인 필요' }
+      };
+
+      let currentReq = null;
+      const logs = [];
+
+      function fakeHash(str) {
+        let h = 2166136261;
+        for (let i = 0; i < str.length; i++) {
+          h ^= str.charCodeAt(i);
+          h = Math.imul(h, 16777619);
+        }
+        return ('00000000' + (h >>> 0).toString(16)).slice(-8) + 'a9c4f2e18b73...';
+      }
+
+      function renderAudit() {
+        const tb = document.getElementById('auditBody');
+        if (!logs.length) return;
+        tb.innerHTML = logs.map(function (r) {
+          const cls = r.status === 'APPROVED' ? 's-ok' : (r.status === 'REJECTED' ? 's-no' : 's-wait');
+          return '<tr><td class="mono">' + r.id + '</td><td>' + r.action + '</td>'
+            + '<td><span class="status-badge ' + cls + '" style="float:none;">' + r.status + '</span></td>'
+            + '<td class="mono">' + r.ts + '</td><td class="mono">' + r.sig + '</td></tr>';
+        }).join('');
+      }
+
+      function renderPhone() {
+        const badge = document.getElementById('phoneBadge');
+        const body = document.getElementById('phoneBody');
+        if (!currentReq) return;
+        badge.textContent = currentReq.status;
+        badge.className = 'status-badge ' + (currentReq.status === 'APPROVED' ? 's-ok' : (currentReq.status === 'REJECTED' ? 's-no' : 's-wait'));
+        body.innerHTML = '<strong>작업:</strong> ' + currentReq.action
+          + '<br><strong>위험도:</strong> ' + currentReq.risk + ' · ' + currentReq.amount
+          + '<br><strong>요약:</strong> ' + currentReq.summary
+          + '<br><span class="mono">ID: ' + currentReq.id + '</span>';
+      }
+
+      document.getElementById('scenario').addEventListener('change', function (e) {
+        const p = presets[e.target.value];
+        document.getElementById('noteAgent').value = p.summary;
+      });
+
+      document.getElementById('btnRequest').addEventListener('click', function () {
+        const key = document.getElementById('scenario').value;
+        const p = presets[key];
+        const id = 'apg_' + Math.random().toString(16).slice(2, 10);
+        const ts = new Date().toISOString().replace('T', ' ').slice(0, 19);
+        const summary = document.getElementById('noteAgent').value || p.summary;
+        currentReq = { id: id, action: p.action, risk: p.risk, amount: p.amount, summary: summary, status: 'PENDING', ts: ts, sig: fakeHash(id + '|PENDING|' + summary) };
+        logs.unshift(Object.assign({}, currentReq));
+        document.getElementById('agentLog').textContent = JSON.stringify({
+          jsonrpc: '2.0',
+          method: 'tools/call',
+          params: { name: 'request_human_approval', arguments: { action: p.action, risk: p.risk, amount: p.amount, summary: summary } },
+          response: { id: id, status: 'PENDING', message: 'Paused safely. Waiting for 1-tap human approval...' }
+        }, null, 2);
+        renderPhone();
+        renderAudit();
+      });
+
+      function decide(status) {
+        if (!currentReq || currentReq.status !== 'PENDING') return;
+        const note = document.getElementById('humanNote').value.trim();
+        const ts = new Date().toISOString().replace('T', ' ').slice(0, 19);
+        currentReq.status = status;
+        currentReq.ts = ts;
+        currentReq.sig = fakeHash(currentReq.id + '|' + status + '|' + note + '|' + ts);
+        logs.unshift(Object.assign({}, currentReq));
+        document.getElementById('agentLog').textContent = JSON.stringify({
+          poll: 'GET /api/approvals/' + currentReq.id,
+          status: status,
+          decisionNote: note || '(none)',
+          nextStep: status === 'APPROVED' ? 'RESUME_EXECUTION' : 'ABORT_SAFELY',
+          auditSignature: currentReq.sig
+        }, null, 2);
+        renderPhone();
+        renderAudit();
+      }
+
+      document.getElementById('btnApprove').addEventListener('click', function () { decide('APPROVED'); });
+      document.getElementById('btnReject').addEventListener('click', function () { decide('REJECTED'); });
+    })();
+  </script>
+</body>
+</html>
